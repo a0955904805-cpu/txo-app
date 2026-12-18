@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TXO戰情">
+<meta name="theme-color" content="#0f1522">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>TXO 戰情</title>
+<style>
+:root{--bg:#0f1522;--panel:#1a2233;--panel2:#212b40;--line:#2c3852;--text:#e8ecf4;--dim:#8b96ab;--lbl:#c3cad8;
+--call:#e05252;--put:#2fae66;--accent:#4da3ff;--warn:#f0a832;--sa-b:env(safe-area-inset-bottom);--sa-t:env(safe-area-inset-top)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:15px}
+body{padding-bottom:calc(64px + var(--sa-b))}
+header{position:sticky;top:0;z-index:5;background:rgba(15,21,34,.96);backdrop-filter:blur(8px);padding:calc(10px + var(--sa-t)) 16px 10px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hdate{font-size:13px;color:var(--dim)}
+.hcode{font-size:17px;font-weight:700;margin-top:2px}
+.hidx{text-align:right}
+.hidx .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.hidx .c{font-size:13px;font-variant-numeric:tabular-nums}
+.iconbtn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;width:34px;height:34px;font-size:17px;display:inline-flex;align-items:center;justify-content:center}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--panel2);color:var(--dim);margin-left:6px;vertical-align:middle}
+.badge.live{color:#8ce8b0}.badge.demo{color:var(--warn)}
+main{padding:12px 12px 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:14px;color:var(--lbl);font-weight:600}
+.banner{background:#3a1717;border:1px solid #7a2a2a;color:#ffb3b3;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.walls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.wall{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center}
+.wall .n{font-size:12px;color:var(--lbl)}.wall .v{font-size:22px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.wall.p{border-color:var(--put)}.wall.p .v{color:var(--put)}
+.wall.c{border-color:var(--call)}.wall.c .v{color:var(--call)}
+.wall.m{border-color:var(--warn)}.wall.m .v{color:var(--warn)}
+.score{display:flex;align-items:center;gap:12px}
+.score .num{font-size:30px;font-weight:800;min-width:72px;font-variant-numeric:tabular-nums}
+.gauge{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--put),#3a4560 50%,var(--call));flex:1}
+.gauge i{position:absolute;top:-5px;width:4px;height:20px;background:#fff;border-radius:2px;transform:translateX(-2px)}
+.lab{font-size:13px;color:var(--lbl);margin-top:6px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--panel2);border-radius:10px;padding:9px 8px}
+.kpi .n{font-size:11px;color:var(--dim)}.kpi .v{font-size:16px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+ul.lines{list-style:none;margin:0;padding:0}
+ul.lines li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px;line-height:1.45}
+ul.lines li:last-child{border:0}
+ul.lines li.h{color:var(--lbl);font-weight:700;border:0;padding-top:10px}
+.seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;background:none;border:0;color:var(--dim);padding:7px 0;border-radius:8px;font-size:13px;font-weight:600}
+.seg button.on{background:var(--accent);color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border:0}.row .k{color:var(--lbl)}.row .v{font-variant-numeric:tabular-nums;text-align:right}
+.up{color:var(--call)}.dn{color:var(--put)}.mut{color:var(--dim)}
+svg text{font-family:inherit}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet .box{background:var(--panel);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + var(--sa-b));max-height:85vh;overflow:auto;border-top:1px solid var(--line)}
+.sheet h2{margin:0 0 12px;font-size:17px}
+label.f{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+input,select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font-size:16px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:700;margin-top:12px;background:var(--accent);color:#fff}
+.btn.sec{background:var(--panel2);color:var(--text)}
+.note{font-size:12px;color:var(--dim);line-height:1.5;margin-top:8px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(15,21,34,.97);border-top:1px solid var(--line);display:flex;padding-bottom:var(--sa-b)}
+nav button{flex:1;background:none;border:0;color:var(--dim);padding:8px 0 9px;font-size:11px}
+nav button b{display:block;font-size:19px;margin-bottom:2px;font-weight:400}
+nav button.on{color:var(--accent)}
+pre.rep{white-space:pre-wrap;font-size:12.5px;line-height:1.5;margin:0;color:var(--lbl);font-family:ui-monospace,Menlo,monospace}
+details summary{cursor:pointer;color:var(--accent);font-size:14px}
+.stp{display:flex;align-items:center;gap:8px}.stp button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:20px}
+.stp input{text-align:center}
+.legtitle{font-weight:700;font-size:15px;margin-bottom:6px}
+.toast{position:fixed;left:50%;top:calc(70px + var(--sa-t));transform:translateX(-50%);background:#263149;border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-size:13px;z-index:30;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div>
+      <div class="hdate" id="hDate">—</div>
+      <div class="hcode" id="hCode">TXO 戰情<span class="badge" id="hSrc"></span></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:flex-start">
+      <div class="hidx"><div class="v" id="hIdx">—</div><div class="c" id="hChg"></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="iconbtn" id="bRefresh" aria-label="重新整理">↻</button>
+        <button class="iconbtn" id="bSet" aria-label="設定">⚙</button>
+      </div>
+    </div>
+  </div>
+</header>
+<main id="view"></main>
+<nav id="nav">
+  <button data-t="ov" class="on"><b>◉</b>總覽</button>
+  <button data-t="oi"><b>▤</b>籌碼</button>
+  <button data-t="vol"><b>∿</b>波動</button>
+  <button data-t="sell"><b>◎</b>賣方</button>
+  <button data-t="hist"><b>⌁</b>歷史</button>
+</nav>
+
+<div class="sheet" id="setSheet"><div class="box">
+  <h2>設定</h2>
+  <label class="f">GitHub 帳號</label><input id="cOwner" autocomplete="off" autocapitalize="off">
+  <label class="f">Repo</label><input id="cRepo" autocomplete="off" autocapitalize="off">
+  <label class="f">分支</label><input id="cBranch" autocomplete="off" autocapitalize="off">
+  <label class="f">GitHub Token（只需 txo-report 的 Contents 唯讀權限）</label>
+  <input id="cToken" type="password" autocomplete="off" autocapitalize="off" placeholder="github_pat_…">
+  <label class="f">保證金 A 值（空白＝用報告內的值）</label><input id="cA" inputmode="numeric">
+  <label class="f">保證金 B 值</label><input id="cB" inputmode="numeric">
+  <button class="btn" id="bSave">儲存並載入</button>
+  <button class="btn sec" id="bDemo">看範例資料</button>
+  <button class="btn sec" id="bClose">關閉</button>
+  <div class="note">Token 只存在這支手機的瀏覽器裡，不會上傳到其他地方。建議用 fine-grained token，只授權 txo-report、Contents: Read-only。</div>
+</div></div>
+
+<div class="sheet" id="detSheet"><div class="box" id="detBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEMO = {"generated":"2026-12-18T05:35:02","data_date":"2026-12-17","settle_date":"2026-12-18","ctype":"F","code":"202612F3","dte":1,"taiex":38267.23,"taiex_chg":1400.71,"tx":{"day_close":38529,"day_chg":1615,"night_close":null,"night_chg":null},"fwd":38270.0,"T":0.00274,"vix":37.6,"walls":{"call":[[39800.0,1089,95],[38600.0,1025,445],[38500.0,998,814]],"put":[[37000.0,1800,360],[37200.0,1074,276],[38300.0,1047,128]]},"max_pain":38200.0,"seller_cost":[36980.0,39808.4],"chain":[{"k":36500.0,"c":{"px":1774.7,"oi":1180,"vol":393,"doi":663,"iv":42.2,"delta":0.984,"flow":"買方建倉"},"p":{"px":4.7,"oi":947,"vol":315,"doi":104,"iv":42.2,"delta":-0.016,"flow":"買方建倉"}},{"k":36600.0,"c":{"px":1676.4,"oi":693,"vol":231,"doi":-174,"iv":41.9,"delta":0.979,"flow":"賣方回補"},"p":{"px":6.4,"oi":1046,"vol":348,"doi":768,"iv":41.9,"delta":-0.021,"flow":"買方建倉"}},{"k":36700.0,"c":{"px":1578.6,"oi":355,"vol":118,"doi":-354,"iv":41.7,"delta":0.973,"flow":"賣方回補"},"p":{"px":8.6,"oi":665,"vol":221,"doi":412,"iv":41.7,"delta":-0.027,"flow":"買方建倉"}},{"k":36800.0,"c":{"px":1481.5,"oi":1147,"vol":382,"doi":94,"iv":41.5,"delta":0.965,"flow":"買方建倉"},"p":{"px":11.5,"oi":735,"vol":245,"doi":206,"iv":41.5,"delta":-0.035,"flow":"買方建倉"}},{"k":36900.0,"c":{"px":1385.2,"oi":605,"vol":201,"doi":-389,"iv":41.2,"delta":0.955,"flow":"賣方回補"},"p":{"px":15.2,"oi":396,"vol":132,"doi":-414,"iv":41.2,"delta":-0.045,"flow":"賣方回補"}},{"k":37000.0,"c":{"px":1290.0,"oi":702,"vol":234,"doi":12,"iv":41.0,"delta":0.943,"flow":"買方建倉"},"p":{"px":20.0,"oi":1800,"vol":600,"doi":360,"iv":41.0,"delta":-0.057,"flow":"買方建倉"}},{"k":37100.0,"c":{"px":1196.0,"oi":106,"vol":35,"doi":-505,"iv":40.7,"delta":0.929,"flow":"賣方回補"},"p":{"px":26.0,"oi":962,"vol":320,"doi":735,"iv":40.7,"delta":-0.071,"flow":"買方建倉"}},{"k":37200.0,"c":{"px":1103.6,"oi":1002,"vol":334,"doi":776,"iv":40.5,"delta":0.911,"flow":"買方建倉"},"p":{"px":33.6,"oi":1074,"vol":358,"doi":276,"iv":40.5,"delta":-0.089,"flow":"買方建倉"}},{"k":37300.0,"c":{"px":1013.1,"oi":914,"vol":304,"doi":467,"iv":40.3,"delta":0.89,"flow":"買方建倉"},"p":{"px":43.1,"oi":990,"vol":330,"doi":157,"iv":40.3,"delta":-0.11,"flow":"買方建倉"}},{"k":37400.0,"c":{"px":924.7,"oi":670,"vol":223,"doi":342,"iv":40.0,"delta":0.866,"flow":"買方建倉"},"p":{"px":54.7,"oi":717,"vol":239,"doi":-83,"iv":40.0,"delta":-0.134,"flow":"賣方回補"}},{"k":37500.0,"c":{"px":838.9,"oi":568,"vol":189,"doi":-233,"iv":39.8,"delta":0.838,"flow":"賣方回補"},"p":{"px":68.9,"oi":161,"vol":53,"doi":-231,"iv":39.8,"delta":-0.162,"flow":"賣方回補"}},{"k":37600.0,"c":{"px":756.0,"oi":1057,"vol":352,"doi":862,"iv":39.6,"delta":0.806,"flow":"買方建倉"},"p":{"px":86.0,"oi":726,"vol":242,"doi":243,"iv":39.6,"delta":-0.194,"flow":"買方建倉"}},{"k":37700.0,"c":{"px":676.4,"oi":319,"vol":106,"doi":-258,"iv":39.3,"delta":0.77,"flow":"賣方回補"},"p":{"px":106.4,"oi":655,"vol":218,"doi":467,"iv":39.3,"delta":-0.23,"flow":"買方建倉"}},{"k":37800.0,"c":{"px":600.5,"oi":633,"vol":211,"doi":359,"iv":39.1,"delta":0.73,"flow":null},"p":{"px":130.5,"oi":492,"vol":164,"doi":348,"iv":39.1,"delta":-0.27,"flow":null}},{"k":37900.0,"c":{"px":528.7,"oi":480,"vol":160,"doi":-201,"iv":38.9,"delta":0.687,"flow":null},"p":{"px":158.7,"oi":692,"vol":230,"doi":-277,"iv":38.9,"delta":-0.313,"flow":null}},{"k":38000.0,"c":{"px":461.3,"oi":785,"vol":261,"doi":481,"iv":38.6,"delta":0.641,"flow":null},"p":{"px":191.3,"oi":773,"vol":257,"doi":649,"iv":38.6,"delta":-0.359,"flow":null}},{"k":38100.0,"c":{"px":398.7,"oi":603,"vol":201,"doi":-183,"iv":38.4,"delta":0.592,"flow":null},"p":{"px":228.7,"oi":130,"vol":43,"doi":-766,"iv":38.4,"delta":-0.408,"flow":null}},{"k":38200.0,"c":{"px":341.0,"oi":352,"vol":117,"doi":-692,"iv":38.2,"delta":0.54,"flow":"買方平倉"},"p":{"px":271.0,"oi":294,"vol":98,"doi":-403,"iv":38.2,"delta":-0.46,"flow":"買方平倉"}},{"k":38300.0,"c":{"px":289.2,"oi":742,"vol":247,"doi":313,"iv":38.0,"delta":0.488,"flow":"賣方建倉"},"p":{"px":319.2,"oi":1047,"vol":349,"doi":128,"iv":38.0,"delta":-0.512,"flow":"賣方建倉"}},{"k":38400.0,"c":{"px":244.3,"oi":978,"vol":326,"doi":772,"iv":38.1,"delta":0.436,"flow":"賣方建倉"},"p":{"px":374.3,"oi":976,"vol":325,"doi":201,"iv":38.1,"delta":-0.564,"flow":"賣方建倉"}},{"k":38500.0,"c":{"px":204.4,"oi":998,"vol":332,"doi":814,"iv":38.1,"delta":0.386,"flow":"賣方建倉"},"p":{"px":434.4,"oi":380,"vol":126,"doi":-105,"iv":38.1,"delta":-0.614,"flow":"買方平倉"}},{"k":38600.0,"c":{"px":169.5,"oi":1025,"vol":341,"doi":445,"iv":38.2,"delta":0.338,"flow":"賣方建倉"},"p":{"px":499.5,"oi":840,"vol":280,"doi":376,"iv":38.2,"delta":-0.662,"flow":"賣方建倉"}},{"k":38700.0,"c":{"px":139.3,"oi":191,"vol":63,"doi":-65,"iv":38.3,"delta":0.292,"flow":"買方平倉"},"p":{"px":569.3,"oi":118,"vol":39,"doi":-201,"iv":38.3,"delta":-0.708,"flow":"買方平倉"}},{"k":38800.0,"c":{"px":113.3,"oi":116,"vol":38,"doi":-785,"iv":38.3,"delta":0.25,"flow":"買方平倉"},"p":{"px":643.3,"oi":931,"vol":310,"doi":384,"iv":38.3,"delta":-0.75,"flow":"賣方建倉"}},{"k":38900.0,"c":{"px":91.3,"oi":374,"vol":124,"doi":-290,"iv":38.4,"delta":0.211,"flow":"買方平倉"},"p":{"px":721.3,"oi":220,"vol":73,"doi":-79,"iv":38.4,"delta":-0.789,"flow":"買方平倉"}},{"k":39000.0,"c":{"px":72.8,"oi":787,"vol":262,"doi":-10,"iv":38.5,"delta":0.177,"flow":"買方平倉"},"p":{"px":802.8,"oi":478,"vol":159,"doi":62,"iv":38.5,"delta":-0.823,"flow":"賣方建倉"}},{"k":39100.0,"c":{"px":57.5,"oi":176,"vol":58,"doi":-501,"iv":38.5,"delta":0.146,"flow":"買方平倉"},"p":{"px":887.5,"oi":275,"vol":91,"doi":-715,"iv":38.5,"delta":-0.854,"flow":"買方平倉"}},{"k":39200.0,"c":{"px":45.0,"oi":680,"vol":226,"doi":-394,"iv":38.6,"delta":0.119,"flow":"買方平倉"},"p":{"px":975.0,"oi":284,"vol":94,"doi":149,"iv":38.6,"delta":-0.881,"flow":"賣方建倉"}},{"k":39300.0,"c":{"px":34.8,"oi":400,"vol":133,"doi":-479,"iv":38.7,"delta":0.096,"flow":"買方平倉"},"p":{"px":1064.8,"oi":882,"vol":294,"doi":-57,"iv":38.7,"delta":-0.904,"flow":"買方平倉"}},{"k":39400.0,"c":{"px":26.7,"oi":600,"vol":200,"doi":194,"iv":38.7,"delta":0.077,"flow":"賣方建倉"},"p":{"px":1156.7,"oi":454,"vol":151,"doi":-15,"iv":38.7,"delta":-0.923,"flow":"買方平倉"}},{"k":39500.0,"c":{"px":20.3,"oi":621,"vol":207,"doi":-43,"iv":38.8,"delta":0.061,"flow":"買方平倉"},"p":{"px":1250.3,"oi":125,"vol":41,"doi":-874,"iv":38.8,"delta":-0.939,"flow":"買方平倉"}},{"k":39600.0,"c":{"px":15.2,"oi":525,"vol":175,"doi":40,"iv":38.9,"delta":0.047,"flow":"賣方建倉"},"p":{"px":1345.2,"oi":563,"vol":187,"doi":-398,"iv":38.9,"delta":-0.953,"flow":"買方平倉"}},{"k":39700.0,"c":{"px":11.3,"oi":306,"vol":102,"doi":-534,"iv":38.9,"delta":0.037,"flow":"買方平倉"},"p":{"px":1441.3,"oi":219,"vol":73,"doi":-21,"iv":38.9,"delta":-0.963,"flow":"買方平倉"}},{"k":39800.0,"c":{"px":8.4,"oi":1089,"vol":363,"doi":95,"iv":39.0,"delta":0.028,"flow":"賣方建倉"},"p":{"px":1538.4,"oi":661,"vol":220,"doi":556,"iv":39.0,"delta":-0.972,"flow":"賣方建倉"}},{"k":39900.0,"c":{"px":6.1,"oi":330,"vol":110,"doi":97,"iv":39.1,"delta":0.021,"flow":"賣方建倉"},"p":{"px":1636.1,"oi":766,"vol":255,"doi":18,"iv":39.1,"delta":-0.979,"flow":"賣方建倉"}},{"k":40000.0,"c":{"px":4.4,"oi":998,"vol":332,"doi":852,"iv":39.1,"delta":0.016,"flow":"賣方建倉"},"p":{"px":1734.4,"oi":122,"vol":40,"doi":-343,"iv":39.1,"delta":-0.984,"flow":"買方平倉"}}],"iv":{"c":38.35,"p":39.1,"skew":0.75,"method":"25D"},"atm_iv":38.02,"term":[38.022235161697296,38.01652914909359,"202612W4"],"vrp":[38.01652914909359,28.09339709228979,"202612W4 ATM IV"],"em":[38300.0,608.4],"iv_rank":[null,0],"pc":{"vol":100.5,"oi":100.5,"amt":110.6},"foreign_opt":{"call_net":1200,"put_net":-800,"call_amt":180000.0,"put_amt":-95000.0,"call_delta":300,"put_delta":-150},"foreign_fut":{"net":-40000,"delta":3500},"large":{"month":"202701","net_pct":2.0},"spot_net":210.0,"margin":{"bal":3300.0,"delta":12.5,"date":"2026-12-17"},"score":{"total":19,"label":"🚨 極端波動（方向中性/震盪）","breakdown":[["期現價差",10],["外資期貨",-6],["外資選擇權",4.4],["外資現貨",7],["十大交易人",1.6],["OI 結構位置",6],["MaxPain 距離",0.4],["IV/Skew",1.5],["VIX 環境",-6]]},"hit_rate":[null,0],"extreme":true,"extreme_why":["VIX 37.6≥30"],"commentary":["🚨 極端波動（VIX 37.6≥30）：區間判讀可靠度低","📝 盤後解讀","  結構：Put Wall 37000（量最大、今日+360）／Call Wall 39800（今日+95）","  引力：加權指貼近 MaxPain 38200，結算引力中性","  法人：外資期貨與十大交易人方向分歧","  波動：ATM IV 38%、VIX 37.6、25Δ RR +0.8%，無明顯避險恐慌","  預期波動：±608 點（37,662～38,878），兩道牆皆在幅度外","  整體：方向分數 +19，但波動極端，區間隨時可能被擊穿","","🎯 賣方參考位（改用 202612W4，次牆外，統計參考非建議）","  Sell Put ≤ 35700：收 109.4 點（5,470 元）｜Δ-0.10（價外≈90%）","    停損：權利金漲至 218.8 點（虧 5,470 元/口）｜保證金≈99,470 元｜報酬率 5.5%","  Sell Call ≥ 40800：收 100.2 點（5,010 元）｜Δ+0.11（價外≈89%）","    停損：權利金漲至 200.4 點（虧 5,010 元/口）｜保證金≈99,010 元｜報酬率 5.1%","  🚨 極端波動：賣方宜降部位或暫停，必設停損","  無效條件：收盤跌破 37000／突破 39800，或 ATM IV 單日相對升逾 10%（≈+3.9 點）"],"scenarios":["🎯 明日情境","  基準區間：37000 ～ 39800｜MaxPain 38200","  🟢 突破 39800 → 上看 40600","  🟡 於 37000 ～ 39800 區間震盪","  🔴 跌破 37000 → 下探 36200"],"seller":{"code":"202612W4","fwd":38275.0,"T":0.01644,"suggest":{"put":35700.0,"call":40800.0},"strikes":[{"k":34000.0,"c":{"px":4298.2,"oi":326,"vol":108,"doi":null,"iv":48.1,"delta":0.975,"flow":null},"p":{"px":23.2,"oi":841,"vol":280,"doi":null,"iv":48.1,"delta":-0.025,"flow":null}},{"k":34100.0,"c":{"px":4200.5,"oi":576,"vol":192,"doi":null,"iv":47.8,"delta":0.972,"flow":null},"p":{"px":25.5,"oi":313,"vol":104,"doi":null,"iv":47.8,"delta":-0.028,"flow":null}},{"k":34200.0,"c":{"px":4103.1,"oi":214,"vol":71,"doi":null,"iv":47.6,"delta":0.97,"flow":null},"p":{"px":28.1,"oi":832,"vol":277,"doi":null,"iv":47.6,"delta":-0.03,"flow":null}},{"k":34300.0,"c":{"px":4005.9,"oi":425,"vol":141,"doi":null,"iv":47.3,"delta":0.967,"flow":null},"p":{"px":30.9,"oi":649,"vol":216,"doi":null,"iv":47.3,"delta":-0.033,"flow":null}},{"k":34400.0,"c":{"px":3909.0,"oi":457,"vol":152,"doi":null,"iv":47.1,"delta":0.964,"flow":null},"p":{"px":34.0,"oi":1058,"vol":352,"doi":null,"iv":47.1,"delta":-0.036,"flow":null}},{"k":34500.0,"c":{"px":3812.3,"oi":1089,"vol":363,"doi":null,"iv":46.9,"delta":0.961,"flow":null},"p":{"px":37.3,"oi":119,"vol":39,"doi":null,"iv":46.9,"delta":-0.039,"flow":null}},{"k":34600.0,"c":{"px":3716.0,"oi":320,"vol":106,"doi":null,"iv":46.7,"delta":0.957,"flow":null},"p":{"px":41.0,"oi":460,"vol":153,"doi":null,"iv":46.7,"delta":-0.043,"flow":null}},{"k":34700.0,"c":{"px":3619.9,"oi":1185,"vol":395,"doi":null,"iv":46.4,"delta":0.953,"flow":null},"p":{"px":44.9,"oi":960,"vol":320,"doi":null,"iv":46.4,"delta":-0.047,"flow":null}},{"k":34800.0,"c":{"px":3524.3,"oi":473,"vol":157,"doi":null,"iv":46.2,"delta":0.949,"flow":null},"p":{"px":49.3,"oi":334,"vol":111,"doi":null,"iv":46.2,"delta":-0.051,"flow":null}},{"k":34900.0,"c":{"px":3429.0,"oi":841,"vol":280,"doi":null,"iv":45.9,"delta":0.945,"flow":null},"p":{"px":54.0,"oi":1021,"vol":340,"doi":null,"iv":45.9,"delta":-0.055,"flow":null}},{"k":35000.0,"c":{"px":3334.1,"oi":1125,"vol":375,"doi":null,"iv":45.7,"delta":0.94,"flow":null},"p":{"px":59.1,"oi":478,"vol":159,"doi":null,"iv":45.7,"delta":-0.06,"flow":null}},{"k":35100.0,"c":{"px":3239.7,"oi":1070,"vol":356,"doi":null,"iv":45.5,"delta":0.935,"flow":null},"p":{"px":64.7,"oi":855,"vol":285,"doi":null,"iv":45.5,"delta":-0.065,"flow":null}},{"k":35200.0,"c":{"px":3145.7,"oi":632,"vol":210,"doi":null,"iv":45.2,"delta":0.93,"flow":null},"p":{"px":70.7,"oi":1184,"vol":394,"doi":null,"iv":45.2,"delta":-0.07,"flow":null}},{"k":35300.0,"c":{"px":3052.3,"oi":358,"vol":119,"doi":null,"iv":45.0,"delta":0.924,"flow":null},"p":{"px":77.3,"oi":898,"vol":299,"doi":null,"iv":45.0,"delta":-0.076,"flow":null}},{"k":35400.0,"c":{"px":2959.4,"oi":193,"vol":64,"doi":null,"iv":44.8,"delta":0.918,"flow":null},"p":{"px":84.4,"oi":286,"vol":95,"doi":null,"iv":44.8,"delta":-0.082,"flow":null}},{"k":35500.0,"c":{"px":2867.1,"oi":1102,"vol":367,"doi":null,"iv":44.5,"delta":0.911,"flow":null},"p":{"px":92.1,"oi":334,"vol":111,"doi":null,"iv":44.5,"delta":-0.089,"flow":null}},{"k":35600.0,"c":{"px":2775.4,"oi":935,"vol":311,"doi":null,"iv":44.3,"delta":0.904,"flow":null},"p":{"px":100.4,"oi":760,"vol":253,"doi":null,"iv":44.3,"delta":-0.096,"flow":null}},{"k":35700.0,"c":{"px":2684.4,"oi":1025,"vol":341,"doi":null,"iv":44.1,"delta":0.896,"flow":null},"p":{"px":109.4,"oi":504,"vol":168,"doi":null,"iv":44.1,"delta":-0.104,"flow":null}},{"k":35800.0,"c":{"px":2594.1,"oi":474,"vol":158,"doi":null,"iv":43.8,"delta":0.888,"flow":null},"p":{"px":119.1,"oi":420,"vol":140,"doi":null,"iv":43.8,"delta":-0.112,"flow":null}},{"k":35900.0,"c":{"px":2504.6,"oi":1054,"vol":351,"doi":null,"iv":43.6,"delta":0.88,"flow":null},"p":{"px":129.6,"oi":764,"vol":254,"doi":null,"iv":43.6,"delta":-0.12,"flow":null}},{"k":36000.0,"c":{"px":2415.8,"oi":1149,"vol":383,"doi":null,"iv":43.3,"delta":0.871,"flow":null},"p":{"px":140.8,"oi":1075,"vol":358,"doi":null,"iv":43.3,"delta":-0.129,"flow":null}},{"k":36100.0,"c":{"px":2328.0,"oi":248,"vol":82,"doi":null,"iv":43.1,"delta":0.861,"flow":null},"p":{"px":153.0,"oi":706,"vol":235,"doi":null,"iv":43.1,"delta":-0.139,"flow":null}},{"k":36200.0,"c":{"px":2241.0,"oi":214,"vol":71,"doi":null,"iv":42.9,"delta":0.851,"flow":null},"p":{"px":166.0,"oi":143,"vol":47,"doi":null,"iv":42.9,"delta":-0.149,"flow":null}},{"k":36300.0,"c":{"px":2155.0,"oi":180,"vol":60,"doi":null,"iv":42.6,"delta":0.84,"flow":null},"p":{"px":180.0,"oi":1052,"vol":350,"doi":null,"iv":42.6,"delta":-0.16,"flow":null}},{"k":36400.0,"c":{"px":2070.1,"oi":966,"vol":322,"doi":null,"iv":42.4,"delta":0.829,"flow":null},"p":{"px":195.1,"oi":1011,"vol":337,"doi":null,"iv":42.4,"delta":-0.171,"flow":null}},{"k":36500.0,"c":{"px":1986.2,"oi":474,"vol":158,"doi":null,"iv":42.2,"delta":0.817,"flow":null},"p":{"px":211.2,"oi":4000,"vol":1333,"doi":null,"iv":42.2,"delta":-0.183,"flow":null}},{"k":36600.0,"c":{"px":1903.4,"oi":960,"vol":320,"doi":null,"iv":41.9,"delta":0.805,"flow":null},"p":{"px":228.4,"oi":515,"vol":171,"doi":null,"iv":41.9,"delta":-0.195,"flow":null}},{"k":36700.0,"c":{"px":1821.9,"oi":727,"vol":242,"doi":null,"iv":41.7,"delta":0.792,"flow":null},"p":{"px":246.9,"oi":346,"vol":115,"doi":null,"iv":41.7,"delta":-0.208,"flow":null}},{"k":36800.0,"c":{"px":1741.6,"oi":189,"vol":63,"doi":null,"iv":41.5,"delta":0.778,"flow":null},"p":{"px":266.6,"oi":393,"vol":131,"doi":null,"iv":41.5,"delta":-0.222,"flow":null}},{"k":36900.0,"c":{"px":1662.7,"oi":1079,"vol":359,"doi":null,"iv":41.2,"delta":0.764,"flow":null},"p":{"px":287.7,"oi":720,"vol":240,"doi":null,"iv":41.2,"delta":-0.236,"flow":null}},{"k":37000.0,"c":{"px":1585.1,"oi":1117,"vol":372,"doi":null,"iv":41.0,"delta":0.749,"flow":null},"p":{"px":310.1,"oi":603,"vol":201,"doi":null,"iv":41.0,"delta":-0.251,"flow":null}},{"k":37100.0,"c":{"px":1509.0,"oi":404,"vol":134,"doi":null,"iv":40.8,"delta":0.733,"flow":null},"p":{"px":334.0,"oi":965,"vol":321,"doi":null,"iv":40.8,"delta":-0.267,"flow":null}},{"k":37200.0,"c":{"px":1434.4,"oi":1010,"vol":336,"doi":null,"iv":40.5,"delta":0.717,"flow":null},"p":{"px":359.4,"oi":113,"vol":37,"doi":null,"iv":40.5,"delta":-0.283,"flow":null}},{"k":37300.0,"c":{"px":1361.3,"oi":837,"vol":279,"doi":null,"iv":40.3,"delta":0.7,"flow":null},"p":{"px":386.3,"oi":200,"vol":66,"doi":null,"iv":40.3,"delta":-0.3,"flow":null}},{"k":37400.0,"c":{"px":1289.9,"oi":226,"vol":75,"doi":null,"iv":40.1,"delta":0.683,"flow":null},"p":{"px":414.9,"oi":1073,"vol":357,"doi":null,"iv":40.1,"delta":-0.317,"flow":null}},{"k":37500.0,"c":{"px":1220.2,"oi":144,"vol":48,"doi":null,"iv":39.8,"delta":0.665,"flow":null},"p":{"px":445.2,"oi":363,"vol":121,"doi":null,"iv":39.8,"delta":-0.335,"flow":null}},{"k":37600.0,"c":{"px":1152.3,"oi":1186,"vol":395,"doi":null,"iv":39.6,"delta":0.647,"flow":null},"p":{"px":477.3,"oi":563,"vol":187,"doi":null,"iv":39.6,"delta":-0.353,"flow":null}},{"k":37700.0,"c":{"px":1086.2,"oi":227,"vol":75,"doi":null,"iv":39.4,"delta":0.627,"flow":null},"p":{"px":511.2,"oi":284,"vol":94,"doi":null,"iv":39.4,"delta":-0.373,"flow":null}},{"k":37800.0,"c":{"px":1021.9,"oi":365,"vol":121,"doi":null,"iv":39.1,"delta":0.608,"flow":null},"p":{"px":546.9,"oi":918,"vol":306,"doi":null,"iv":39.1,"delta":-0.392,"flow":null}},{"k":37900.0,"c":{"px":959.6,"oi":213,"vol":71,"doi":null,"iv":38.9,"delta":0.588,"flow":null},"p":{"px":584.6,"oi":1101,"vol":367,"doi":null,"iv":38.9,"delta":-0.412,"flow":null}},{"k":38000.0,"c":{"px":899.3,"oi":516,"vol":172,"doi":null,"iv":38.6,"delta":0.568,"flow":null},"p":{"px":624.3,"oi":1167,"vol":389,"doi":null,"iv":38.6,"delta":-0.432,"flow":null}},{"k":38100.0,"c":{"px":840.9,"oi":1100,"vol":366,"doi":null,"iv":38.4,"delta":0.547,"flow":null},"p":{"px":665.9,"oi":423,"vol":141,"doi":null,"iv":38.4,"delta":-0.453,"flow":null}},{"k":38200.0,"c":{"px":784.7,"oi":378,"vol":126,"doi":null,"iv":38.2,"delta":0.526,"flow":null},"p":{"px":709.7,"oi":624,"vol":208,"doi":null,"iv":38.2,"delta":-0.474,"flow":null}},{"k":38300.0,"c":{"px":732.0,"oi":210,"vol":70,"doi":null,"iv":38.0,"delta":0.504,"flow":null},"p":{"px":757.0,"oi":817,"vol":272,"doi":null,"iv":38.0,"delta":-0.496,"flow":null}},{"k":38400.0,"c":{"px":685.8,"oi":143,"vol":47,"doi":null,"iv":38.1,"delta":0.483,"flow":null},"p":{"px":810.8,"oi":111,"vol":37,"doi":null,"iv":38.1,"delta":-0.517,"flow":null}},{"k":38500.0,"c":{"px":641.8,"oi":1180,"vol":393,"doi":null,"iv":38.1,"delta":0.462,"flow":null},"p":{"px":866.8,"oi":425,"vol":141,"doi":null,"iv":38.1,"delta":-0.538,"flow":null}},{"k":38600.0,"c":{"px":599.9,"oi":756,"vol":252,"doi":null,"iv":38.2,"delta":0.441,"flow":null},"p":{"px":924.9,"oi":594,"vol":198,"doi":null,"iv":38.2,"delta":-0.559,"flow":null}},{"k":38700.0,"c":{"px":559.9,"oi":444,"vol":148,"doi":null,"iv":38.3,"delta":0.421,"flow":null},"p":{"px":984.9,"oi":169,"vol":56,"doi":null,"iv":38.3,"delta":-0.579,"flow":null}},{"k":38800.0,"c":{"px":522.1,"oi":1104,"vol":368,"doi":null,"iv":38.3,"delta":0.4,"flow":null},"p":{"px":1047.1,"oi":1166,"vol":388,"doi":null,"iv":38.3,"delta":-0.6,"flow":null}},{"k":38900.0,"c":{"px":486.1,"oi":1166,"vol":388,"doi":null,"iv":38.4,"delta":0.38,"flow":null},"p":{"px":1111.1,"oi":222,"vol":74,"doi":null,"iv":38.4,"delta":-0.62,"flow":null}},{"k":39000.0,"c":{"px":452.1,"oi":336,"vol":112,"doi":null,"iv":38.5,"delta":0.361,"flow":null},"p":{"px":1177.1,"oi":779,"vol":259,"doi":null,"iv":38.5,"delta":-0.639,"flow":null}},{"k":39100.0,"c":{"px":420.0,"oi":1177,"vol":392,"doi":null,"iv":38.5,"delta":0.342,"flow":null},"p":{"px":1245.0,"oi":697,"vol":232,"doi":null,"iv":38.5,"delta":-0.658,"flow":null}},{"k":39200.0,"c":{"px":389.6,"oi":857,"vol":285,"doi":null,"iv":38.6,"delta":0.324,"flow":null},"p":{"px":1314.6,"oi":828,"vol":276,"doi":null,"iv":38.6,"delta":-0.676,"flow":null}},{"k":39300.0,"c":{"px":361.0,"oi":384,"vol":128,"doi":null,"iv":38.7,"delta":0.306,"flow":null},"p":{"px":1386.0,"oi":695,"vol":231,"doi":null,"iv":38.7,"delta":-0.694,"flow":null}},{"k":39400.0,"c":{"px":334.2,"oi":438,"vol":146,"doi":null,"iv":38.7,"delta":0.288,"flow":null},"p":{"px":1459.2,"oi":371,"vol":123,"doi":null,"iv":38.7,"delta":-0.712,"flow":null}},{"k":39500.0,"c":{"px":308.9,"oi":189,"vol":63,"doi":null,"iv":38.8,"delta":0.271,"flow":null},"p":{"px":1533.9,"oi":408,"vol":136,"doi":null,"iv":38.8,"delta":-0.729,"flow":null}},{"k":39600.0,"c":{"px":285.2,"oi":1181,"vol":393,"doi":null,"iv":38.9,"delta":0.255,"flow":null},"p":{"px":1610.2,"oi":592,"vol":197,"doi":null,"iv":38.9,"delta":-0.745,"flow":null}},{"k":39700.0,"c":{"px":263.0,"oi":817,"vol":272,"doi":null,"iv":38.9,"delta":0.24,"flow":null},"p":{"px":1688.0,"oi":807,"vol":269,"doi":null,"iv":38.9,"delta":-0.76,"flow":null}},{"k":39800.0,"c":{"px":242.3,"oi":1134,"vol":378,"doi":null,"iv":39.0,"delta":0.225,"flow":null},"p":{"px":1767.3,"oi":529,"vol":176,"doi":null,"iv":39.0,"delta":-0.775,"flow":null}},{"k":39900.0,"c":{"px":222.9,"oi":437,"vol":145,"doi":null,"iv":39.1,"delta":0.21,"flow":null},"p":{"px":1847.9,"oi":459,"vol":153,"doi":null,"iv":39.1,"delta":-0.79,"flow":null}},{"k":40000.0,"c":{"px":204.9,"oi":4500,"vol":1500,"doi":null,"iv":39.1,"delta":0.197,"flow":null},"p":{"px":1929.9,"oi":1031,"vol":343,"doi":null,"iv":39.1,"delta":-0.803,"flow":null}},{"k":40100.0,"c":{"px":188.1,"oi":1082,"vol":360,"doi":null,"iv":39.2,"delta":0.184,"flow":null},"p":{"px":2013.1,"oi":433,"vol":144,"doi":null,"iv":39.2,"delta":-0.816,"flow":null}},{"k":40200.0,"c":{"px":172.5,"oi":467,"vol":155,"doi":null,"iv":39.3,"delta":0.171,"flow":null},"p":{"px":2097.5,"oi":698,"vol":232,"doi":null,"iv":39.3,"delta":-0.829,"flow":null}},{"k":40300.0,"c":{"px":158.0,"oi":736,"vol":245,"doi":null,"iv":39.3,"delta":0.159,"flow":null},"p":{"px":2183.0,"oi":755,"vol":251,"doi":null,"iv":39.3,"delta":-0.841,"flow":null}},{"k":40400.0,"c":{"px":144.5,"oi":369,"vol":123,"doi":null,"iv":39.4,"delta":0.148,"flow":null},"p":{"px":2269.5,"oi":122,"vol":40,"doi":null,"iv":39.4,"delta":-0.852,"flow":null}},{"k":40500.0,"c":{"px":132.1,"oi":368,"vol":122,"doi":null,"iv":39.5,"delta":0.137,"flow":null},"p":{"px":2357.1,"oi":179,"vol":59,"doi":null,"iv":39.5,"delta":-0.863,"flow":null}},{"k":40600.0,"c":{"px":120.6,"oi":706,"vol":235,"doi":null,"iv":39.5,"delta":0.127,"flow":null},"p":{"px":2445.6,"oi":178,"vol":59,"doi":null,"iv":39.5,"delta":-0.873,"flow":null}},{"k":40700.0,"c":{"px":110.0,"oi":182,"vol":60,"doi":null,"iv":39.6,"delta":0.118,"flow":null},"p":{"px":2535.0,"oi":798,"vol":266,"doi":null,"iv":39.6,"delta":-0.882,"flow":null}},{"k":40800.0,"c":{"px":100.2,"oi":419,"vol":139,"doi":null,"iv":39.7,"delta":0.109,"flow":null},"p":{"px":2625.2,"oi":971,"vol":323,"doi":null,"iv":39.7,"delta":-0.891,"flow":null}},{"k":40900.0,"c":{"px":91.2,"oi":642,"vol":214,"doi":null,"iv":39.7,"delta":0.101,"flow":null},"p":{"px":2716.2,"oi":1048,"vol":349,"doi":null,"iv":39.7,"delta":-0.899,"flow":null}},{"k":41000.0,"c":{"px":82.9,"oi":269,"vol":89,"doi":null,"iv":39.8,"delta":0.093,"flow":null},"p":{"px":2807.9,"oi":651,"vol":217,"doi":null,"iv":39.8,"delta":-0.907,"flow":null}},{"k":41100.0,"c":{"px":75.3,"oi":974,"vol":324,"doi":null,"iv":39.8,"delta":0.086,"flow":null},"p":{"px":2900.3,"oi":184,"vol":61,"doi":null,"iv":39.8,"delta":-0.914,"flow":null}},{"k":41200.0,"c":{"px":68.3,"oi":1144,"vol":381,"doi":null,"iv":39.9,"delta":0.079,"flow":null},"p":{"px":2993.3,"oi":290,"vol":96,"doi":null,"iv":39.9,"delta":-0.921,"flow":null}},{"k":41300.0,"c":{"px":61.9,"oi":953,"vol":317,"doi":null,"iv":40.0,"delta":0.072,"flow":null},"p":{"px":3086.9,"oi":1183,"vol":394,"doi":null,"iv":40.0,"delta":-0.928,"flow":null}},{"k":41400.0,"c":{"px":56.1,"oi":1003,"vol":334,"doi":null,"iv":40.0,"delta":0.066,"flow":null},"p":{"px":3181.1,"oi":451,"vol":150,"doi":null,"iv":40.0,"delta":-0.934,"flow":null}},{"k":41500.0,"c":{"px":50.7,"oi":217,"vol":72,"doi":null,"iv":40.1,"delta":0.061,"flow":null},"p":{"px":3275.7,"oi":665,"vol":221,"doi":null,"iv":40.1,"delta":-0.939,"flow":null}},{"k":41600.0,"c":{"px":45.8,"oi":1111,"vol":370,"doi":null,"iv":40.2,"delta":0.056,"flow":null},"p":{"px":3370.8,"oi":422,"vol":140,"doi":null,"iv":40.2,"delta":-0.944,"flow":null}},{"k":41700.0,"c":{"px":41.4,"oi":1083,"vol":361,"doi":null,"iv":40.2,"delta":0.051,"flow":null},"p":{"px":3466.4,"oi":255,"vol":85,"doi":null,"iv":40.2,"delta":-0.949,"flow":null}},{"k":41800.0,"c":{"px":37.3,"oi":1101,"vol":367,"doi":null,"iv":40.3,"delta":0.047,"flow":null},"p":{"px":3562.3,"oi":134,"vol":44,"doi":null,"iv":40.3,"delta":-0.953,"flow":null}},{"k":41900.0,"c":{"px":33.7,"oi":447,"vol":149,"doi":null,"iv":40.4,"delta":0.043,"flow":null},"p":{"px":3658.7,"oi":1093,"vol":364,"doi":null,"iv":40.4,"delta":-0.957,"flow":null}},{"k":42000.0,"c":{"px":30.3,"oi":984,"vol":328,"doi":null,"iv":40.4,"delta":0.039,"flow":null},"p":{"px":3755.3,"oi":1097,"vol":365,"doi":null,"iv":40.4,"delta":-0.961,"flow":null}},{"k":42100.0,"c":{"px":27.3,"oi":1024,"vol":341,"doi":null,"iv":40.5,"delta":0.035,"flow":null},"p":{"px":3852.3,"oi":920,"vol":306,"doi":null,"iv":40.5,"delta":-0.965,"flow":null}},{"k":42200.0,"c":{"px":24.5,"oi":858,"vol":286,"doi":null,"iv":40.6,"delta":0.032,"flow":null},"p":{"px":3949.5,"oi":295,"vol":98,"doi":null,"iv":40.6,"delta":-0.968,"flow":null}},{"k":42300.0,"c":{"px":22.0,"oi":575,"vol":191,"doi":null,"iv":40.6,"delta":0.029,"flow":null},"p":{"px":4047.0,"oi":273,"vol":91,"doi":null,"iv":40.6,"delta":-0.971,"flow":null}},{"k":42400.0,"c":{"px":19.8,"oi":886,"vol":295,"doi":null,"iv":40.7,"delta":0.026,"flow":null},"p":{"px":4144.8,"oi":834,"vol":278,"doi":null,"iv":40.7,"delta":-0.974,"flow":null}},{"k":42500.0,"c":{"px":17.7,"oi":377,"vol":125,"doi":null,"iv":40.8,"delta":0.024,"flow":null},"p":{"px":4242.7,"oi":170,"vol":56,"doi":null,"iv":40.8,"delta":-0.976,"flow":null}},{"k":42600.0,"c":{"px":15.9,"oi":1159,"vol":386,"doi":null,"iv":40.8,"delta":0.022,"flow":null},"p":{"px":4340.9,"oi":989,"vol":329,"doi":null,"iv":40.8,"delta":-0.978,"flow":null}},{"k":42700.0,"c":{"px":14.2,"oi":704,"vol":234,"doi":null,"iv":40.9,"delta":0.02,"flow":null},"p":{"px":4439.2,"oi":695,"vol":231,"doi":null,"iv":40.9,"delta":-0.98,"flow":null}},{"k":42800.0,"c":{"px":12.7,"oi":1036,"vol":345,"doi":null,"iv":40.9,"delta":0.018,"flow":null},"p":{"px":4537.7,"oi":598,"vol":199,"doi":null,"iv":40.9,"delta":-0.982,"flow":null}}]},"margin_ab":[187000.0,94000.0],"next":{"code":"202612W4","settle":"2026-12-23","walls":{"call":[[40000.0,4500],[39600.0,1181],[38500.0,1180]],"put":[[36500.0,4000],[38000.0,1167],[37900.0,1101]]}},"history":{"2026-10-20":{"iv":22.75,"vix":17.86,"taiex":36818.04,"score":-37},"2026-10-21":{"iv":18.24,"vix":22.59,"taiex":37023.43,"score":-8},"2026-10-22":{"iv":20.66,"vix":22.44,"taiex":37259.18,"score":-10},"2026-10-23":{"iv":27.36,"vix":25.92,"taiex":36536.0,"score":-12},"2026-10-26":{"iv":27.95,"vix":25.68,"taiex":36758.78,"score":-11},"2026-10-27":{"iv":20.32,"vix":19.72,"taiex":37744.08,"score":35},"2026-10-28":{"iv":28.18,"vix":20.47,"taiex":38519.35,"score":32},"2026-10-29":{"iv":22.05,"vix":20.66,"taiex":37647.88,"score":-14},"2026-10-30":{"iv":19.07,"vix":27.22,"taiex":37872.2,"score":25},"2026-11-02":{"iv":28.09,"vix":16.09,"taiex":38334.95,"score":-8},"2026-11-03":{"iv":28.18,"vix":22.1,"taiex":37480.0,"score":7},"2026-11-04":{"iv":23.08,"vix":19.46,"taiex":37071.37,"score":12},"2026-11-05":{"iv":27.75,"vix":16.52,"taiex":37272.09,"score":-40},"2026-11-06":{"iv":23.55,"vix":27.97,"taiex":37595.99,"score":21},"2026-11-09":{"iv":22.11,"vix":27.97,"taiex":37098.68,"score":-20},"2026-11-10":{"iv":18.8,"vix":26.96,"taiex":36990.21,"score":36},"2026-11-11":{"iv":22.27,"vix":24.96,"taiex":36750.23,"score":-4},"2026-11-12":{"iv":25.61,"vix":18.38,"taiex":36487.67,"score":-4},"2026-11-13":{"iv":20.75,"vix":25.18,"taiex":36613.43,"score":33},"2026-11-16":{"iv":28.35,"vix":17.47,"taiex":36706.3,"score":-23},"2026-11-17":{"iv":22.29,"vix":16.99,"taiex":36680.75,"score":-9},"2026-11-18":{"iv":26.82,"vix":27.52,"taiex":36777.85,"score":-43},"2026-11-19":{"iv":19.83,"vix":23.82,"taiex":36606.1,"score":34},"2026-11-20":{"iv":26.16,"vix":16.93,"taiex":36953.33,"score":34},"2026-11-23":{"iv":19.64,"vix":20.58,"taiex":37126.26,"score":-25},"2026-11-24":{"iv":21.98,"vix":16.11,"taiex":37576.74,"score":-40},"2026-11-25":{"iv":27.65,"vix":27.97,"taiex":37164.09,"score":28},"2026-11-26":{"iv":19.17,"vix":27.78,"taiex":37283.25,"score":9},"2026-11-27":{"iv":18.75,"vix":24.85,"taiex":37473.45,"score":31},"2026-11-30":{"iv":26.12,"vix":17.8,"taiex":37362.86,"score":-40},"2026-12-01":{"iv":21.86,"vix":16.43,"taiex":36794.96,"score":22},"2026-12-02":{"iv":21.51,"vix":27.96,"taiex":36627.78,"score":38},"2026-12-03":{"iv":20.9,"vix":20.93,"taiex":37127.28,"score":-41},"2026-12-04":{"iv":20.63,"vix":21.32,"taiex":37087.93,"score":37},"2026-12-07":{"iv":23.98,"vix":16.38,"taiex":37732.26,"score":-13},"2026-12-08":{"iv":21.04,"vix":22.31,"taiex":37185.09,"score":-16},"2026-12-09":{"iv":21.9,"vix":26.69,"taiex":36883.56,"score":-5},"2026-12-10":{"iv":24.78,"vix":27.89,"taiex":37055.07,"score":6},"2026-12-11":{"iv":28.45,"vix":24.61,"taiex":37684.36,"score":-40},"2026-12-14":{"iv":23.93,"vix":17.11,"taiex":37531.8,"score":-19},"2026-12-15":{"iv":29.33,"vix":17.99,"taiex":38062.82,"score":-8},"2026-12-16":{"iv":25.88,"vix":25.59,"taiex":37809.11,"score":37},"2026-12-17":{"iv":38.24,"score":19,"taiex":38267.23,"vix":37.6}},"report":"（範例資料）\n📊 台指選擇權盤後分析 2026/12/17\n合約：202612F3（週五結算(F)，12/18 週五 結算，剩 1 個交易日）\n⚠️ 結算週：Gamma／MaxPain 引力影響升高\n\n💹 市場面\n  加權指數：38,267.23（+1,401）\n  台指期近月：38,529（+1,615）｜價差 +262（正價差）\n  台灣VIX：37.60　🔴 極端波動\n  外資現貨買賣超：+210.0 億\n  融資餘額：3,300 億（+12.5 億）\n\n🔥 最大成交量點位\n  Call：36500（393 口）\n  Put ：37000（600 口）\n\n🧱 Call Wall（Call OI 集中區）\n  39800：1,089 口（+95）\n  38600：1,025 口（+445）\n  38500：998 口（+814）\n🛡 Put Wall（Put OI 集中區）\n  37000：1,800 口（+360）\n  37200：1,074 口（+276）\n  38300：1,047 口（+128）\n  估算賣方成本邊界：36,980 ～ 39,808\n\n📈 OI 動向（vs 前一交易日；方向依 IV 殘差推估）\n  Call：\n    37600 +862 → 追價買 Call（偏多）\n    40000 +852 → 上方賣壓增\n    38800 -785 → 多方了結\n    38200 -692 → 多方了結\n  Put：\n    36600 +768 → 下檔避險增（偏空）\n    37100 +735 → 下檔避險增（偏空）\n    39500 -874 → 避險了結\n    38100 -766 → Put OI 減（方向不明）\n  Call OI重心：38,155（-64）\n  Put  OI重心：37,969（-239）\n  現價位置：高於 Call OI 集中區（結構上緣之外）\n\n🌊 波動率\n  25Δ IV：Call 38.3% / Put 39.1%\n  25Δ Risk Reversal：+0.8%（正常範圍）\n  ATM IV：38.0%\n  期限結構：近 38.0% / 202612W4 38.0% → 持平\n  IV vs RV：202612W4 ATM IV 38.0% vs 20日RV 28.1% → VRP +9.9（賣方具統計優勢）\n  預期波動（ATM 38300 跨式）：±608 點（37,662 ～ 38,878）\n  IV Rank：累積中（0/20 日）\n\n⚖️ 籌碼指標\n  P/C（成交量）：100.5%（Put 17,887 / Call 17,798）\n  P/C（未平倉）：100.5%（Put 53,741 / Call 53,466）\n    → 中性，需搭配法人與 IV 判讀\n  P/C（OI金額）：110.6%\n  最大痛苦點（Max Pain）：38200\n  外資選擇權淨未平倉金額：買權 +1.80 億（淨買方）／賣權 -0.95 億（淨賣方）\n  外資選擇權淨OI：Call +1,200 口（+300） / Put -800 口（-150）\n  外資台指期淨OI：-40,000 口（+3,500 口）\n  十大交易人淨部位比（202701）：+2.0%\n\n📊 綜合多空分數（決策輔助，非交易訊號）\n  期現價差：+10\n  外資期貨：-6\n  外資選擇權：+4.4\n  外資現貨：+7\n  十大交易人：+1.6\n  OI 結構位置：+6\n  MaxPain 距離：+0.4\n  IV/Skew：+1.5\n  VIX 環境：-6\n  ──────────\n  合計：+19 → 🚨 極端波動（方向中性/震盪）\n  歷史命中率：累積中（0/20 筆）\n\n🔄 下一合約 202612W4（12/23 結算）\n  Call Wall：40000(4,500)、39600(1,181)、38500(1,180)\n  Put Wall ：36500(4,000)、38000(1,167)、37900(1,101)\n\n🚨 極端波動（VIX 37.6≥30）：區間判讀可靠度低\n📝 盤後解讀\n  結構：Put Wall 37000（量最大、今日+360）／Call Wall 39800（今日+95）\n  引力：加權指貼近 MaxPain 38200，結算引力中性\n  法人：外資期貨與十大交易人方向分歧\n  波動：ATM IV 38%、VIX 37.6、25Δ RR +0.8%，無明顯避險恐慌\n  預期波動：±608 點（37,662～38,878），兩道牆皆在幅度外\n  整體：方向分數 +19，但波動極端，區間隨時可能被擊穿\n\n🎯 賣方參考位（改用 202612W4，次牆外，統計參考非建議）\n  Sell Put ≤ 35700：收 109.4 點（5,470 元）｜Δ-0.10（價外≈90%）\n    停損：權利金漲至 218.8 點（虧 5,470 元/口）｜保證金≈99,470 元｜報酬率 5.5%\n  Sell Call ≥ 40800：收 100.2 點（5,010 元）｜Δ+0.11（價外≈89%）\n    停損：權利金漲至 200.4 點（虧 5,010 元/口）｜保證金≈99,010 元｜報酬率 5.1%\n  🚨 極端波動：賣方宜降部位或暫停，必設停損\n  無效條件：收盤跌破 37000／突破 39800，或 ATM IV 單日相對升逾 10%（≈+3.9 點）\n\n🎯 明日情境\n  基準區間：37000 ～ 39800｜MaxPain 38200\n  🟢 突破 39800 → 上看 40600\n  🟡 於 37000 ～ 39800 區間震盪\n  🔴 跌破 37000 → 下探 36200"};
+const MULT = 50;
+const $ = s => document.querySelector(s);
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+let D = null, SRC = "", TAB = "ov", OIMODE = "oi", CALC = {side:"put", k:null, qty:1};
+let CFG = LS.get("txo_cfg", {owner:"a0955904805-cpu", repo:"txo-report", branch:"main", token:"", A:"", B:""});
+
+const n = (x, d=0) => (x==null || isNaN(x)) ? "—" : Number(x).toLocaleString("en-US",{minimumFractionDigits:d, maximumFractionDigits:d});
+const sg = (x, d=0) => (x==null || isNaN(x)) ? "—" : (x>0?"+":"") + n(x, d);
+const cls = x => x>0 ? "up" : (x<0 ? "dn" : "");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const toast = (m) => { const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2200); };
+const ref = () => D.taiex || D.fwd || (D.tx||{}).day_close;
+const marginAB = () => {
+  const a = parseFloat(CFG.A), b = parseFloat(CFG.B);
+  if (a && b) return [a, b];
+  return D.margin_ab || null;
+};
+
+async function load(force){
+  if (CFG.token && CFG.owner && CFG.repo){
+    try{
+      const url = `https://api.github.com/repos/${encodeURIComponent(CFG.owner)}/${encodeURIComponent(CFG.repo)}/contents/txo_latest.json?ref=${encodeURIComponent(CFG.branch||"main")}&t=${Date.now()}`;
+      const r = await fetch(url, {cache:"no-store", headers:{
+        "Authorization": `Bearer ${CFG.token}`, "Accept":"application/vnd.github.raw+json", "X-GitHub-Api-Version":"2022-11-28"}});
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      D = await r.json(); SRC = "live"; LS.set("txo_cache", D);
+      if (force) toast("已更新");
+      return render();
+    }catch(e){
+      const c = LS.get("txo_cache", null);
+      toast(`讀取失敗（${e.message}）${c ? "，顯示上次資料" : ""}`);
+      if (c){ D = c; SRC = "cache"; return render(); }
+    }
+  } else {
+    const c = LS.get("txo_cache", null);
+    if (c){ D = c; SRC = "cache"; return render(); }
+  }
+  D = DEMO; SRC = "demo"; render();
+  if (!CFG.token) setTimeout(()=>toast("目前是範例資料，請到 ⚙ 設定 token"), 400);
+}
+
+function header(){
+  const dd = D.data_date, sd = D.settle_date;
+  const typ = {M:"月結算", W:"週三結算", F:"週五結算"}[D.ctype] || "";
+  $("#hDate").textContent = `${String(dd).slice(5).replace("-","/")}｜${typ} ${String(sd).slice(5).replace("-","/")}｜剩${D.dte ?? "—"}日`;
+  $("#hCode").innerHTML = `${esc(D.code)}<span class="badge ${SRC}">${{live:"最新",cache:"快取",demo:"範例"}[SRC]}</span>`;
+  const v = D.taiex || (D.tx||{}).day_close, c = D.taiex ? D.taiex_chg : (D.tx||{}).day_chg;
+  $("#hIdx").textContent = n(v); $("#hIdx").className = "v " + cls(c);
+  $("#hChg").innerHTML = `<span class="${cls(c)}">${sg(c)}</span> <span class="mut">${D.taiex ? "加權指" : "台指期"}</span>`;
+}
+
+function lines(arr){
+  return `<ul class="lines">${(arr||[]).filter(s=>s && s.trim()).map(s=>{
+    const t = s.trim();
+    const h = /^(📝|🎯|🚨|🔄)/.test(t) && !s.startsWith("  ");
+    return `<li class="${h?"h":""}">${esc(t)}</li>`;
+  }).join("")}</ul>`;
+}
+
+function vOverview(){
+  const w = D.walls||{}, pw = (w.put||[])[0], cw = (w.call||[])[0], sc = D.score;
+  let h = "";
+  if (D.extreme) h += `<div class="banner">🚨 極端波動（${esc((D.extreme_why||[]).join("、"))}）：區間判讀可靠度低，賣方降部位或暫停</div>`;
+  h += `<div class="walls">
+    <div class="wall p"><div class="n">Put Wall</div><div class="v">${pw?n(pw[0]):"—"}</div></div>
+    <div class="wall c"><div class="n">Call Wall</div><div class="v">${cw?n(cw[0]):"—"}</div></div>
+    <div class="wall m"><div class="n">MaxPain</div><div class="v">${n(D.max_pain)}</div></div></div>`;
+  if (sc){
+    const pos = Math.max(0, Math.min(100, (sc.total+100)/2));
+    h += `<div class="card"><h3>綜合多空分數</h3><div class="score"><div class="num ${cls(sc.total)}">${sg(sc.total)}</div>
+      <div class="gauge"><i style="left:${pos}%"></i></div></div><div class="lab">${esc(sc.label)}｜決策輔助，非交易訊號</div></div>`;
+  }
+  const em = D.em, iv = D.iv||{}, fo = D.foreign_fut;
+  const basis = (D.tx && D.taiex) ? D.tx.day_close - D.taiex : null;
+  h += `<div class="card"><h3>關鍵數字</h3><div class="kpis">
+    ${kpi("VIX", n(D.vix,1))}${kpi("ATM IV", D.atm_iv?n(D.atm_iv,1)+"%":"—")}${kpi("預期波動", em?"±"+n(em[1]):"—")}
+    ${kpi(iv.method==="25D"?"25Δ RR":"Skew", iv.skew!=null?sg(iv.skew,1)+"%":"—")}${kpi("P/C(OI)", D.pc?n(D.pc.oi,0)+"%":"—")}
+    ${kpi("期現價差", basis!=null?`<span class="${cls(basis)}">${sg(basis)}</span>`:"—")}
+    ${kpi("外資期貨", fo?`<span class="${cls(fo.net)}">${sg(fo.net)}</span>`:"—")}
+    ${kpi("外資現貨", D.spot_net!=null?`<span class="${cls(D.spot_net)}">${sg(D.spot_net,0)}億</span>`:"—")}
+    ${kpi("十大淨比", D.large?`<span class="${cls(D.large.net_pct)}">${sg(D.large.net_pct,1)}%</span>`:"—")}
+  </div></div>`;
+  h += `<div class="card">${lines(D.commentary)}</div>`;
+  h += `<div class="card">${lines(D.scenarios)}</div>`;
+  h += `<div class="card"><details><summary>完整報告</summary><pre class="rep" style="margin-top:10px">${esc(D.report)}</pre></details></div>`;
+  h += `<div class="note" style="text-align:center">資料產生：${esc(D.generated)}｜統計參考，非投資建議</div>`;
+  return h;
+}
+const kpi = (k, v) => `<div class="kpi"><div class="n">${k}</div><div class="v">${v}</div></div>`;
+
+function oiChart(){
+  const ch = (D.chain||[]).slice().sort((a,b)=>b.k-a.k);
+  if (!ch.length) return `<div class="mut">無資料</div>`;
+  const W = Math.min(document.documentElement.clientWidth - 24 - 30, 560), rowH = 15, top = 6;
+  const H = top + ch.length*rowH + 6, mid = W/2 + 26, half = W/2 - 30;
+  const val = (s) => !s ? 0 : (OIMODE==="oi" ? s.oi : OIMODE==="doi" ? (s.doi||0) : s.vol);
+  const mx = Math.max(1, ...ch.map(r => Math.max(Math.abs(val(r.c)), Math.abs(val(r.p)))));
+  let g = "";
+  const yOf = k => { const i = ch.findIndex(r=>r.k<=k); const j = i<0 ? ch.length-1 : i; return top + j*rowH + rowH/2; };
+  ch.forEach((r,i)=>{
+    const y = top + i*rowH;
+    const cv = val(r.c), pv = val(r.p);
+    const cw = Math.abs(cv)/mx*half, pw = Math.abs(pv)/mx*half;
+    const cc = OIMODE==="doi" ? (cv>=0?"#e05252":"#7a3a3a") : "#e05252";
+    const pc = OIMODE==="doi" ? (pv>=0?"#2fae66":"#28553d") : "#2fae66";
+    g += `<g data-k="${r.k}" class="rowhit"><rect x="0" y="${y}" width="${W+30}" height="${rowH}" fill="transparent"/>
+      <rect x="${mid}" y="${y+2}" width="${cw}" height="${rowH-4}" rx="2" fill="${cc}" opacity=".9"/>
+      <rect x="${mid-pw}" y="${y+2}" width="${pw}" height="${rowH-4}" rx="2" fill="${pc}" opacity=".9"/>
+      <text x="2" y="${y+rowH-4}" font-size="10.5" fill="#c3cad8">${r.k}</text></g>`;
+  });
+  const lineAt = (k, col, lab, left) => { if (!k) return ""; const y = yOf(k);
+    return `<line x1="40" x2="${W+30}" y1="${y}" y2="${y}" stroke="${col}" stroke-dasharray="4 3" opacity=".85"/>
+      <text x="${left?42:W+28}" y="${y-3}" font-size="10" fill="${col}" text-anchor="${left?"start":"end"}">${lab} ${n(k)}</text>`; };
+  g += `<line x1="${mid}" x2="${mid}" y1="0" y2="${H}" stroke="#56627c" stroke-width="1"/>`;
+  g += lineAt(ref(), "#4da3ff", "現價", true) + lineAt(D.max_pain, "#f0a832", "MaxPain", false);
+  return `<svg id="oisvg" width="100%" viewBox="0 0 ${W+30} ${H}" style="display:block">${g}</svg>
+    <div class="note">← Put（綠）｜Call（紅）→　點任一列看細節</div>`;
+}
+
+function vOI(){
+  let h = `<div class="card"><div class="seg" id="oiSeg">
+    <button data-m="oi" class="${OIMODE==="oi"?"on":""}">未平倉</button>
+    <button data-m="doi" class="${OIMODE==="doi"?"on":""}">OI 增減</button>
+    <button data-m="vol" class="${OIMODE==="vol"?"on":""}">成交量</button></div>${oiChart()}</div>`;
+  const w = D.walls||{};
+  const wl = (arr, side) => (arr||[]).map(([k,v,d])=>`<div class="row"><span class="k">${n(k)}</span><span class="v">${n(v)} 口 <span class="${cls(d)}">${d!=null?"("+sg(d)+")":""}</span></span></div>`).join("");
+  h += `<div class="card"><h3>🧱 Call Wall</h3>${wl(w.call)}</div><div class="card"><h3>🛡 Put Wall</h3>${wl(w.put)}
+    ${D.seller_cost&&D.seller_cost[0]?`<div class="note">估算賣方成本邊界：${n(D.seller_cost[0])} ～ ${n(D.seller_cost[1])}</div>`:""}</div>`;
+  const flows = [];
+  (D.chain||[]).forEach(r => [["c","Call"],["p","Put"]].forEach(([s,nm]) => { const x=r[s]; if (x && x.doi) flows.push({k:r.k, nm, d:x.doi, f:x.flow}); }));
+  flows.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+  const PH = {"Call賣方建倉":"上方賣壓增","Call買方建倉":"追價買 Call（偏多）","Call賣方回補":"壓力解除","Call買方平倉":"多方了結",
+              "Put賣方建倉":"下方承接增","Put買方建倉":"下檔避險增（偏空）","Put賣方回補":"支撐撤守","Put買方平倉":"避險了結"};
+  h += `<div class="card"><h3>📈 OI 動向（前 10 大，方向依 IV 殘差推估）</h3>${flows.slice(0,10).map(x=>
+    `<div class="row"><span class="k">${x.nm} ${n(x.k)}</span><span class="v"><span class="${cls(x.d)}">${sg(x.d)}</span> <span class="mut">${esc(PH[x.nm+x.f]||"方向不明")}</span></span></div>`).join("")||'<div class="mut">無前日資料</div>'}</div>`;
+  if (D.next && D.next.walls){
+    const nw = D.next.walls;
+    h += `<div class="card"><h3>🔄 下一合約 ${esc(D.next.code)}（${esc(String(D.next.settle).slice(5))} 結算）</h3>
+      <div class="row"><span class="k">Call Wall</span><span class="v">${(nw.call||[]).map(x=>n(x[0])).join("、")}</span></div>
+      <div class="row"><span class="k">Put Wall</span><span class="v">${(nw.put||[]).map(x=>n(x[0])).join("、")}</span></div></div>`;
+  }
+  return h;
+}
+
+function detail(k){
+  const r = (D.chain||[]).find(x=>x.k==k); if (!r) return;
+  const col = (s, nm) => !s ? `<div class="mut">${nm} 無資料</div>` : `
+    <div class="legtitle">${nm}</div>
+    <div class="row"><span class="k">權利金</span><span class="v">${n(s.px,1)} 點（${n(s.px*MULT)} 元）</span></div>
+    <div class="row"><span class="k">IV / Delta</span><span class="v">${s.iv!=null?n(s.iv,1)+"%":"—"} / ${s.delta!=null?sg(s.delta,2):"—"}</span></div>
+    <div class="row"><span class="k">未平倉 / 增減</span><span class="v">${n(s.oi)} / <span class="${cls(s.doi)}">${sg(s.doi)}</span></span></div>
+    <div class="row"><span class="k">成交量</span><span class="v">${n(s.vol)}</span></div>
+    <div class="row"><span class="k">建倉方向</span><span class="v">${esc(s.flow||"不明")}</span></div>`;
+  $("#detBox").innerHTML = `<h2>履約價 ${n(k)}</h2>${col(r.c,"Call")}<div style="height:10px"></div>${col(r.p,"Put")}
+    <button class="btn sec" onclick="document.querySelector('#detSheet').classList.remove('on')">關閉</button>`;
+  $("#detSheet").classList.add("on");
+}
+
+function smile(){
+  const F = D.fwd; const pts = [];
+  (D.chain||[]).forEach(r => {
+    if (r.k >= F && r.c && r.c.iv) pts.push([r.k, r.c.iv, "c"]);
+    if (r.k <= F && r.p && r.p.iv) pts.push([r.k, r.p.iv, "p"]);
+  });
+  if (pts.length < 3) return "";
+  pts.sort((a,b)=>a[0]-b[0]);
+  const W = 320, H = 150, pad = 28;
+  const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
+  const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys)-1, y1=Math.max(...ys)+1;
+  const X = x => pad + (x-x0)/(x1-x0||1)*(W-pad-8), Y = y => H-20 - (y-y0)/(y1-y0||1)*(H-34);
+  const path = pts.map((p,i)=>`${i?"L":"M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const dots = pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.5" fill="${p[2]==="c"?"#e05252":"#2fae66"}"/>`).join("");
+  return `<div class="card"><h3>波動率微笑（價外）</h3><svg width="100%" viewBox="0 0 ${W} ${H}">
+    <path d="${path}" fill="none" stroke="#4da3ff" stroke-width="1.5"/>${dots}
+    <line x1="${X(F)}" x2="${X(F)}" y1="8" y2="${H-20}" stroke="#56627c" stroke-dasharray="3 3"/>
+    <text x="${pad}" y="${H-5}" font-size="10" fill="#8b96ab">${n(x0)}</text><text x="${W-8}" y="${H-5}" font-size="10" fill="#8b96ab" text-anchor="end">${n(x1)}</text>
+    <text x="2" y="14" font-size="10" fill="#8b96ab">${n(y1,0)}%</text><text x="2" y="${H-22}" font-size="10" fill="#8b96ab">${n(y0,0)}%</text></svg></div>`;
+}
+
+function vVol(){
+  const iv = D.iv||{}, em = D.em, term = D.term, vrp = D.vrp, ir = D.iv_rank;
+  let h = `<div class="card"><h3>隱含波動率</h3>
+    <div class="row"><span class="k">ATM IV</span><span class="v">${D.atm_iv?n(D.atm_iv,1)+"%":"—"}</span></div>
+    <div class="row"><span class="k">${iv.method==="25D"?"25Δ Call / Put":"價外 Call / Put"}</span><span class="v">${n(iv.c,1)}% / ${n(iv.p,1)}%</span></div>
+    <div class="row"><span class="k">${iv.method==="25D"?"25Δ Risk Reversal":"Skew"}</span><span class="v">${sg(iv.skew,1)}%</span></div>
+    <div class="row"><span class="k">VIX</span><span class="v">${n(D.vix,2)}</span></div>
+    <div class="row"><span class="k">IV Rank</span><span class="v">${ir&&ir[0]!=null?n(ir[0],0)+"%（"+ir[1]+" 日）":"累積中（"+(ir?ir[1]:0)+"/20）"}</span></div></div>`;
+  if (term){ const sp = term[0]-term[1];
+    h += `<div class="card"><h3>期限結構</h3><div class="row"><span class="k">近月 ATM IV</span><span class="v">${n(term[0],1)}%</span></div>
+      <div class="row"><span class="k">${esc(term[2])} ATM IV</span><span class="v">${n(term[1],1)}%</span></div>
+      <div class="lab">${sp>2?"逆價差：市場在定價短線事件／恐慌":(sp<-1?"正價差（常態）":"持平")}</div></div>`; }
+  if (vrp){ const d = vrp[1]!=null ? vrp[0]-vrp[1] : null;
+    h += `<div class="card"><h3>IV vs 實現波動（VRP）</h3><div class="row"><span class="k">${esc(vrp[2])}</span><span class="v">${n(vrp[0],1)}%</span></div>
+      <div class="row"><span class="k">20 日 RV</span><span class="v">${vrp[1]!=null?n(vrp[1],1)+"%":"累積中"}</span></div>
+      ${d!=null?`<div class="lab">VRP ${sg(d,1)}：${d>3?"賣方具統計優勢":(d<-2?"IV 偏低，賣方不利":"優勢不明顯")}</div>`:""}</div>`; }
+  if (em && D.fwd){
+    const F = D.fwd, lo = F-em[1], hi = F+em[1], pw = ((D.walls||{}).put||[])[0], cw = ((D.walls||{}).call||[])[0];
+    const a = Math.min(lo, pw?pw[0]:lo) - em[1]*.3, b = Math.max(hi, cw?cw[0]:hi) + em[1]*.3;
+    const P = x => ((x-a)/(b-a)*100).toFixed(1) + "%";
+    h += `<div class="card"><h3>預期波動 ±${n(em[1])} 點</h3>
+      <div style="position:relative;height:46px;margin:6px 4px 4px">
+        <div style="position:absolute;top:16px;left:0;right:0;height:6px;background:#2c3852;border-radius:3px"></div>
+        <div style="position:absolute;top:16px;left:${P(lo)};width:calc(${P(hi)} - ${P(lo)});height:6px;background:#4da3ff;border-radius:3px"></div>
+        ${pw?`<div style="position:absolute;left:${P(pw[0])};top:8px;width:2px;height:22px;background:#2fae66"></div><div style="position:absolute;left:${P(pw[0])};top:32px;font-size:10px;color:#2fae66;transform:translateX(-50%)">${n(pw[0])}</div>`:""}
+        ${cw?`<div style="position:absolute;left:${P(cw[0])};top:8px;width:2px;height:22px;background:#e05252"></div><div style="position:absolute;left:${P(cw[0])};top:32px;font-size:10px;color:#e05252;transform:translateX(-50%)">${n(cw[0])}</div>`:""}
+        <div style="position:absolute;left:${P(F)};top:0;font-size:10px;color:#c3cad8;transform:translateX(-50%)">${n(F)}</div>
+      </div><div class="lab">${n(lo)} ～ ${n(hi)}（藍：市場定價的到期區間）</div></div>`;
+  }
+  return h + smile();
+}
+
+function legCalc(side, k){
+  const s = D.seller; if (!s) return null;
+  const r = (s.strikes||[]).find(x=>x.k==k); if (!r) return null;
+  const o = side==="put" ? r.p : r.c; if (!o || !o.px) return null;
+  const idx = ref(), ab = marginAB();
+  const otm = side==="call" ? Math.max(k-idx,0) : Math.max(idx-k,0);
+  const mg = ab ? o.px*MULT + Math.max(ab[0]-otm*MULT, ab[1]) : null;
+  return {px:o.px, delta:o.delta, mg, ret: mg? o.px*MULT/mg*100 : null, stop:o.px*2,
+          be: side==="put" ? k-o.px : k+o.px, dist: side==="put" ? idx-k : k-idx};
+}
+
+function legHtml(title, side, k, qty){
+  const c = legCalc(side, k);
+  if (!c) return `<div class="mut">${title} ${n(k)}：無報價</div>`;
+  const q = qty||1, em = (D.em && D.seller && D.seller.code===D.code) ? D.em[1] : null;
+  return `<div class="legtitle">${title} ${n(k)}${q>1?` × ${q} 口`:""}</div>
+    <div class="row"><span class="k">權利金</span><span class="v">${n(c.px,1)} 點｜${n(c.px*MULT*q)} 元</span></div>
+    <div class="row"><span class="k">Delta / 價外機率</span><span class="v">${c.delta!=null?sg(c.delta,2)+" / ≈"+n((1-Math.abs(c.delta))*100,0)+"%":"—"}</span></div>
+    <div class="row"><span class="k">距現價</span><span class="v">${n(c.dist)} 點${em?`（${n(c.dist/em,1)} 倍預期波動）`:""}</span></div>
+    <div class="row"><span class="k">損益兩平</span><span class="v">${n(c.be,0)}</span></div>
+    <div class="row"><span class="k">停損（權利金 2 倍）</span><span class="v">${n(c.stop,1)} 點｜虧 ${n(c.px*MULT*q)} 元</span></div>
+    <div class="row"><span class="k">保證金</span><span class="v">${c.mg?n(c.mg*q)+" 元":"未設定 A/B 值"}</span></div>
+    <div class="row"><span class="k">報酬率</span><span class="v">${c.ret?n(c.ret,1)+"%":"—"}</span></div>`;
+}
+
+function vSell(){
+  const s = D.seller; if (!s) return `<div class="card mut">無賣方資料</div>`;
+  let h = "";
+  if (D.extreme) h += `<div class="banner">🚨 極端波動：賣方宜降部位或暫停，必設停損</div>`;
+  if (D.dte!=null && D.dte<=1 && s.code!==D.code) h += `<div class="card note" style="margin-top:0">近月剩 ${D.dte} 日，以下改用 ${esc(s.code)}</div>`;
+  if (s.suggest){
+    h += `<div class="card"><h3>🎯 參考位（${esc(s.code)}，次牆外）</h3>${legHtml("Sell Put ≤","put",s.suggest.put)}
+      <div style="height:12px"></div>${legHtml("Sell Call ≥","call",s.suggest.call)}
+      <div class="note">統計參考，非投資建議。</div></div>`;
+  }
+  const ks = (s.strikes||[]).filter(r => (CALC.side==="put" ? r.p && r.p.px : r.c && r.c.px)).map(r=>r.k);
+  if (!CALC.k || !ks.includes(CALC.k)) CALC.k = s.suggest ? s.suggest[CALC.side] : ks[0];
+  if (!ks.includes(CALC.k)) CALC.k = ks[Math.floor(ks.length/2)];
+  h += `<div class="card"><h3>試算</h3>
+    <div class="seg" id="sideSeg"><button data-s="put" class="${CALC.side==="put"?"on":""}">Sell Put</button><button data-s="call" class="${CALC.side==="call"?"on":""}">Sell Call</button></div>
+    <label class="f">履約價</label><select id="kSel">${ks.map(k=>`<option value="${k}" ${k==CALC.k?"selected":""}>${n(k)}</option>`).join("")}</select>
+    <label class="f">口數</label><div class="stp"><button id="qm">−</button><input id="qv" value="${CALC.qty}" inputmode="numeric"><button id="qp">＋</button></div>
+    <div style="height:12px"></div><div id="calcOut">${legHtml(CALC.side==="put"?"Sell Put":"Sell Call", CALC.side, CALC.k, CALC.qty)}</div>
+    <div class="note">保證金＝權利金市值＋MAX(A − 價外值, B)。A/B：${(marginAB()||[]).map(x=>n(x)).join(" / ")||"未設定"}（可在 ⚙ 修改）</div></div>`;
+  return h;
+}
+
+function vHist(){
+  const H0 = D.history||{}, ks = Object.keys(H0).sort();
+  let h = "";
+  const hr = D.hit_rate;
+  h += `<div class="card"><h3>分數命中率</h3><div class="row"><span class="k">分數方向 vs 隔日加權指</span>
+    <span class="v">${hr&&hr[0]!=null?n(hr[0],0)+"%（"+hr[1]+" 筆）":"累積中（"+(hr?hr[1]:0)+"/20 筆）"}</span></div>
+    <div class="note">只計 |分數| ≥ 10 的日子。累積滿 20 筆後才有參考價值。</div></div>`;
+  const pts = ks.map(k => ({d:k, t:H0[k].taiex, s:H0[k].score, iv:H0[k].iv, v:H0[k].vix})).filter(p=>p.t);
+  if (pts.length >= 2){
+    const W = 330, H = 170, pad = 6;
+    const t0 = Math.min(...pts.map(p=>p.t)), t1 = Math.max(...pts.map(p=>p.t));
+    const X = i => pad + i/(pts.length-1)*(W-2*pad), Y = t => 12 + (1-(t-t0)/(t1-t0||1))*(H-70);
+    const path = pts.map((p,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(p.t).toFixed(1)}`).join("");
+    const bw = Math.max(2, (W-2*pad)/pts.length*0.6);
+    const bars = pts.map((p,i)=> p.s==null ? "" : `<rect x="${X(i)-bw/2}" y="${p.s>=0?H-30-Math.abs(p.s)/100*25:H-30}" width="${bw}" height="${Math.max(1,Math.abs(p.s)/100*25)}" fill="${p.s>=0?"#e05252":"#2fae66"}"/>`).join("");
+    h += `<div class="card"><h3>加權指與分數（近 ${pts.length} 日）</h3><svg width="100%" viewBox="0 0 ${W} ${H}">
+      <path d="${path}" fill="none" stroke="#4da3ff" stroke-width="1.6"/>
+      <line x1="0" x2="${W}" y1="${H-30}" y2="${H-30}" stroke="#56627c"/>${bars}
+      <text x="2" y="10" font-size="10" fill="#8b96ab">${n(t1)}</text><text x="2" y="${H-62}" font-size="10" fill="#8b96ab">${n(t0)}</text>
+      <text x="${pad}" y="${H-4}" font-size="10" fill="#8b96ab">${pts[0].d.slice(5)}</text><text x="${W-pad}" y="${H-4}" font-size="10" fill="#8b96ab" text-anchor="end">${pts[pts.length-1].d.slice(5)}</text>
+      </svg><div class="note">藍線：加權指｜柱：綜合分數（紅＋ 綠−）</div></div>`;
+  }
+  h += `<div class="card"><h3>每日紀錄</h3>${pts.slice(-15).reverse().map(p=>`<div class="row"><span class="k">${p.d}</span>
+    <span class="v">${n(p.t)}｜分數 <span class="${cls(p.s)}">${p.s!=null?sg(p.s):"—"}</span>｜IV ${n(p.iv,1)}</span></div>`).join("")||'<div class="mut">尚無紀錄</div>'}</div>`;
+  return h;
+}
+
+function render(){
+  if (!D) return;
+  header();
+  const V = {ov:vOverview, oi:vOI, vol:vVol, sell:vSell, hist:vHist}[TAB];
+  $("#view").innerHTML = V();
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.t===TAB));
+  bind();
+}
+
+function bind(){
+  const seg = $("#oiSeg"); if (seg) seg.onclick = e => { const m = e.target.dataset.m; if (m){ OIMODE = m; render(); } };
+  const svg = $("#oisvg"); if (svg) svg.onclick = e => { const g = e.target.closest(".rowhit"); if (g) detail(g.dataset.k); };
+  const ss = $("#sideSeg"); if (ss) ss.onclick = e => { const s = e.target.dataset.s; if (s){ CALC.side = s; CALC.k = null; render(); } };
+  const ks = $("#kSel"); if (ks) ks.onchange = () => { CALC.k = parseFloat(ks.value); upd(); };
+  const qv = $("#qv"); if (qv){
+    qv.oninput = () => { CALC.qty = Math.max(1, parseInt(qv.value)||1); upd(); };
+    $("#qm").onclick = () => { CALC.qty = Math.max(1, CALC.qty-1); qv.value = CALC.qty; upd(); };
+    $("#qp").onclick = () => { CALC.qty += 1; qv.value = CALC.qty; upd(); };
+  }
+}
+function upd(){ const o = $("#calcOut"); if (o) o.innerHTML = legHtml(CALC.side==="put"?"Sell Put":"Sell Call", CALC.side, CALC.k, CALC.qty); }
+
+$("#nav").onclick = e => { const b = e.target.closest("button"); if (b){ TAB = b.dataset.t; render(); window.scrollTo(0,0); } };
+$("#bRefresh").onclick = () => load(true);
+$("#bSet").onclick = () => {
+  $("#cOwner").value = CFG.owner||""; $("#cRepo").value = CFG.repo||""; $("#cBranch").value = CFG.branch||"main";
+  $("#cToken").value = CFG.token||""; $("#cA").value = CFG.A||""; $("#cB").value = CFG.B||"";
+  $("#setSheet").classList.add("on");
+};
+$("#bClose").onclick = () => $("#setSheet").classList.remove("on");
+$("#bSave").onclick = () => {
+  CFG = {owner:$("#cOwner").value.trim(), repo:$("#cRepo").value.trim(), branch:$("#cBranch").value.trim()||"main",
+         token:$("#cToken").value.trim(), A:$("#cA").value.trim(), B:$("#cB").value.trim()};
+  LS.set("txo_cfg", CFG); $("#setSheet").classList.remove("on"); load(true);
+};
+$("#bDemo").onclick = () => { D = DEMO; SRC = "demo"; $("#setSheet").classList.remove("on"); render(); };
+[$("#setSheet"), $("#detSheet")].forEach(s => s.addEventListener("click", e => { if (e.target === s) s.classList.remove("on"); }));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && SRC !== "demo") load(false); });
+load(false);
+</script>
+</body>
+</html>
